@@ -301,12 +301,6 @@
             font-style: italic;
         }
 
-        th.elective-slot-header {
-            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
-            font-style: italic;
-            font-weight: 700;
-        }
-
         td {
             padding: 12px 8px;
             text-align: center;
@@ -348,21 +342,6 @@
             font-weight: 600;
         }
 
-        .elective-slot {
-            background: repeating-linear-gradient(
-                45deg,
-                #fff3cd,
-                #fff3cd 10px,
-                #ffe69c 10px,
-                #ffe69c 20px
-            );
-            color: #856404;
-            font-style: italic;
-            font-weight: 700;
-            border: 2px solid #ffc107;
-            font-size: 0.95em;
-        }
-
         .lecture {
             background: #cfe2ff;
             border-left: 4px solid #0d6efd;
@@ -376,6 +355,51 @@
         .tutorial {
             background: #d1e7dd;
             border-left: 4px solid #198754;
+        }
+
+        /* Elective cell styling */
+        .elective-cell {
+            background: linear-gradient(135deg, #e0d4f7 0%, #d4bbf0 100%);
+            border-left: 4px solid #9b59b6;
+        }
+
+        .elective-dropdown-container {
+            margin-top: 8px;
+        }
+
+        .elective-select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 2px solid #9b59b6;
+            border-radius: 6px;
+            background: white;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+
+        .elective-select:hover {
+            border-color: #8e44ad;
+            box-shadow: 0 2px 5px rgba(155, 89, 182, 0.3);
+        }
+
+        .elective-select:focus {
+            outline: none;
+            border-color: #8e44ad;
+            box-shadow: 0 0 0 3px rgba(155, 89, 182, 0.2);
+        }
+
+        .elective-details {
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+
+        .elective-details .slot-info {
+            display: block;
+            margin: 3px 0;
         }
 
         .slot-info {
@@ -419,17 +443,6 @@
             border-radius: 4px;
         }
 
-        .legend-box.elective {
-            background: repeating-linear-gradient(
-                45deg,
-                #fff3cd,
-                #fff3cd 5px,
-                #ffe69c 5px,
-                #ffe69c 10px
-            );
-            border: 1px solid #ffc107;
-        }
-
         @media print {
             body {
                 background: white;
@@ -456,9 +469,9 @@
             <ul>
                 <li><strong>Regular Courses:</strong> 2 Lectures (90 minutes each) + 1 Tutorial (60 minutes) - Each on different days</li>
                 <li><strong>Lab Courses:</strong> 1 Lab session (120 minutes = 2 hours)</li>
+                <li><strong>Elective Courses:</strong> Multiple options shown with dropdown - Select your elective to view room details</li>
                 <li><strong>Smart Slot Allocation:</strong> System automatically finds consecutive time slots matching required duration</li>
                 <li><strong>Different Days Enforcement:</strong> All sessions of a course are scheduled on separate days to avoid student fatigue</li>
-                <li><strong>Elective Slots:</strong> Tuesday & Thursday 17:10-18:30 reserved for elective courses (no regular classes scheduled)</li>
                 <li><strong>Pre-Mid Semester (First Half):</strong> High-credit courses (3-4 credits) - Core subjects with intensive coverage</li>
                 <li><strong>Post-Mid Semester (Second Half):</strong> Lower-credit courses (1-2 credits) - New lightweight courses + continued low-credit courses</li>
                 <li><strong>Credit-Based Filtering:</strong> High-credit courses (≥3 credits) from first half are automatically dropped and replaced with new courses</li>
@@ -479,8 +492,8 @@
                 <span>Lab (120 mins)</span>
             </div>
             <div class="legend-item">
-                <div class="legend-box elective"></div>
-                <span>Elective Slot (Tue/Thu 17:10-18:30)</span>
+                <div class="legend-box" style="background: linear-gradient(135deg, #e0d4f7 0%, #d4bbf0 100%); border: 2px solid #9b59b6;"></div>
+                <span>Elective (Choose yours)</span>
             </div>
         </div>
         
@@ -495,16 +508,6 @@
         const hasGroupedData = typeof groupedByBranchYear !== 'undefined' && 
                                groupedByBranchYear !== null && 
                                Object.keys(groupedByBranchYear).length > 0;
-        
-        // Define elective slots
-        const electiveSlots = {
-            'TUESDAY': ['17:10 - 17:30', '17:30 - 18:30'],
-            'THURSDAY': ['17:10 - 17:30', '17:30 - 18:30']
-        };
-        
-        function isElectiveSlot(day, slot) {
-            return electiveSlots[day] && electiveSlots[day].includes(slot);
-        }
         
         const allTimeSlots = [
             '09:00 - 10:00',
@@ -521,9 +524,7 @@
             '15:30 - 15:40',
             '15:40 - 16:00',
             '16:00 - 16:30',
-            '16:30 - 17:10',
-            '17:10 - 17:30',
-            '17:30 - 18:30'
+            '16:30 - 17:10'
         ];
         %>
         
@@ -699,34 +700,95 @@
                                                                     slot: slot
                                                                 });
                                                             } else if (!processedSlots.has(slotIndex)) {
-                                                                // Check if this is an elective slot for this day
-                                                                if (isElectiveSlot(day, slot)) {
+                                                                // Check if this slot has any entries
+                                                                const allEntriesForSlot = data.entries.filter(t => 
+                                                                    t.day === day && t.timeSlot === slot
+                                                                );
+                                                                
+                                                                if (allEntriesForSlot.length === 0) {
+                                                                    // Empty slot
                                                                     rowData.push({
-                                                                        isElective: true,
+                                                                        isBreak: false,
                                                                         colspan: 1,
-                                                                        slot: slot
+                                                                        entry: null
                                                                     });
-                                                                    processedSlots.add(slotIndex);
                                                                 } else {
-                                                                    const entry = data.entries.find(t => 
-                                                                        t.day === day && t.timeSlot === slot
-                                                                    );
+                                                                    // Get the first entry
+                                                                    const entry = allEntriesForSlot[0];
+                                                                    // Check if this is an elective: Is Shared must be TRUE AND Shared With must contain "Elective"
+                                                                    const sharedWith = entry['Shared With'] || entry.sharedWith || '';
+                                                                    const isShared = entry['Is Shared'] === 'TRUE' || 
+                                                                                   entry['Is Shared'] === true ||
+                                                                                   entry.isShared === 'TRUE' || 
+                                                                                   entry.isShared === true;
+                                                                    const isElective = isShared && (sharedWith.includes('Elective') || sharedWith.includes('elective'));
                                                                     
-                                                                    if (entry) {
-                                                                        // Check for continuous slots with same course
+                                                                    // Debug logging
+                                                                    if (allEntriesForSlot.length > 1) {
+                                                                        console.log('Multiple entries at slot:', {
+                                                                            day: day,
+                                                                            slot: slot,
+                                                                            count: allEntriesForSlot.length,
+                                                                            isElective: isElective,
+                                                                            isShared: isShared,
+                                                                            sharedWith: sharedWith,
+                                                                            courses: allEntriesForSlot.map(e => e.course)
+                                                                        });
+                                                                    }
+                                                                    
+                                                                    if (isElective) {
+                                                                        // For electives, check if next slots also have the same elective group
                                                                         let colspan = 1;
-                                                                        const baseCourse = entry.course.split(' (')[0]; // Remove (1/2) part
+                                                                        const electiveGroup = entry['Shared With'] || entry.sharedWith || entry.electiveGroup;
                                                                         
                                                                         for (let i = slotIndex + 1; i < allTimeSlots.length; i++) {
                                                                             const nextSlotData = allTimeSlots[i];
                                                                             const nextIsBreak = typeof nextSlotData === 'object' && nextSlotData.isBreak;
                                                                             
-                                                                            if (nextIsBreak) break; // Stop at breaks
+                                                                            if (nextIsBreak) break;
                                                                             
                                                                             const nextSlot = nextIsBreak ? nextSlotData.slot : nextSlotData;
                                                                             
-                                                                            // Stop at elective slots
-                                                                            if (isElectiveSlot(day, nextSlot)) break;
+                                                                            const nextElectives = data.entries.filter(t => {
+                                                                                const nextSharedWith = t['Shared With'] || t.sharedWith || '';
+                                                                                const nextIsShared = t['Is Shared'] === 'TRUE' || t['Is Shared'] === true || 
+                                                                                                   t.isShared === 'TRUE' || t.isShared === true;
+                                                                                const nextIsElective = nextIsShared && (nextSharedWith.includes('Elective') || nextSharedWith.includes('elective'));
+                                                                                
+                                                                                return t.day === day && 
+                                                                                       t.timeSlot === nextSlot &&
+                                                                                       nextIsElective &&
+                                                                                       (t['Shared With'] || t.sharedWith || t.electiveGroup) === electiveGroup;
+                                                                            });
+                                                                            
+                                                                            if (nextElectives.length > 0) {
+                                                                                colspan++;
+                                                                                processedSlots.add(i);
+                                                                            } else {
+                                                                                break;
+                                                                            }
+                                                                        }
+                                                                        
+                                                                        rowData.push({
+                                                                            isBreak: false,
+                                                                            colspan: colspan,
+                                                                            entry: entry,
+                                                                            baseCourse: entry.course.split(' (')[0],
+                                                                            isElective: true
+                                                                        });
+                                                                        processedSlots.add(slotIndex);
+                                                                    } else {
+                                                                        // For non-electives, check for continuous slots with same course
+                                                                        let colspan = 1;
+                                                                        const baseCourse = entry.course.split(' (')[0];
+                                                                        
+                                                                        for (let i = slotIndex + 1; i < allTimeSlots.length; i++) {
+                                                                            const nextSlotData = allTimeSlots[i];
+                                                                            const nextIsBreak = typeof nextSlotData === 'object' && nextSlotData.isBreak;
+                                                                            
+                                                                            if (nextIsBreak) break;
+                                                                            
+                                                                            const nextSlot = nextIsBreak ? nextSlotData.slot : nextSlotData;
                                                                             
                                                                             const nextEntry = data.entries.find(t => 
                                                                                 t.day === day && t.timeSlot === nextSlot
@@ -749,19 +811,12 @@
                                                                         
                                                                         rowData.push({
                                                                             isBreak: false,
-                                                                            isElective: false,
                                                                             colspan: colspan,
                                                                             entry: entry,
-                                                                            baseCourse: baseCourse
+                                                                            baseCourse: baseCourse,
+                                                                            isElective: false
                                                                         });
                                                                         processedSlots.add(slotIndex);
-                                                                    } else {
-                                                                        rowData.push({
-                                                                            isBreak: false,
-                                                                            isElective: false,
-                                                                            colspan: 1,
-                                                                            entry: null
-                                                                        });
                                                                     }
                                                                 }
                                                             }
@@ -772,32 +827,97 @@
                                                             <% rowData.forEach(cell => { %>
                                                                 <% if (cell.isBreak) { %>
                                                                     <td class="break-time" colspan="<%= cell.colspan %>">🍽️</td>
-                                                                <% } else if (cell.isElective) { %>
-                                                                    <td class="elective-slot" colspan="<%= cell.colspan %>">
-                                                                        📖 ELECTIVE
-                                                                    </td>
                                                                 <% } else if (cell.entry) { 
                                                                     const typeStr = (cell.entry.type || '').toLowerCase();
                                                                     let className = '';
                                                                     if (typeStr.includes('lab')) className = 'lab';
                                                                     else if (typeStr.includes('tutorial')) className = 'tutorial';
                                                                     else className = 'lecture';
+                                                                    
+                                                                    // Check if this is an elective (from our rowData processing)
+                                                                    const isElective = cell.isElective || false;
+                                                                    
+                                                                    // If elective, find all electives for this time slot and day
+                                                                    let electiveOptions = [];
+                                                                    if (isElective) {
+                                                                        // Get all time slots covered by this cell's colspan
+                                                                        const startSlotIndex = allTimeSlots.findIndex(s => {
+                                                                            const slot = typeof s === 'object' ? s.slot : s;
+                                                                            return slot === cell.entry.timeSlot;
+                                                                        });
+                                                                        
+                                                                        // Collect all electives across all time slots in this merged cell
+                                                                        const electiveSet = new Map();
+                                                                        const electiveGroup = cell.entry['Shared With'] || cell.entry.sharedWith || cell.entry.electiveGroup;
+                                                                        
+                                                                        for (let i = 0; i < cell.colspan; i++) {
+                                                                            const slotData = allTimeSlots[startSlotIndex + i];
+                                                                            if (!slotData || (typeof slotData === 'object' && slotData.isBreak)) continue;
+                                                                            
+                                                                            const currentSlot = typeof slotData === 'object' ? slotData.slot : slotData;
+                                                                            const electivesInSlot = data.entries.filter(e => {
+                                                                                const eSharedWith = e['Shared With'] || e.sharedWith || '';
+                                                                                const eIsShared = e['Is Shared'] === 'TRUE' || e['Is Shared'] === true || 
+                                                                                                e.isShared === 'TRUE' || e.isShared === true;
+                                                                                const eIsElective = eIsShared && (eSharedWith.includes('Elective') || eSharedWith.includes('elective'));
+                                                                                
+                                                                                return e.day === cell.entry.day && 
+                                                                                       e.timeSlot === currentSlot &&
+                                                                                       eIsElective &&
+                                                                                       (e['Shared With'] || e.sharedWith || e.electiveGroup) === electiveGroup;
+                                                                            });
+                                                                            
+                                                                            electivesInSlot.forEach(e => {
+                                                                                const courseKey = e.course.split(' - ')[0].split(' (')[0];
+                                                                                if (!electiveSet.has(courseKey)) {
+                                                                                    electiveSet.set(courseKey, e);
+                                                                                }
+                                                                            });
+                                                                        }
+                                                                        
+                                                                        electiveOptions = Array.from(electiveSet.values());
+                                                                    }
                                                                 %>
-                                                                    <td class="<%= className %>" colspan="<%= cell.colspan %>">
-                                                                        <span class="course-name"><%= cell.baseCourse %></span>
-                                                                        <span class="slot-info">👨‍🏫 <%= cell.entry.faculty %></span>
-                                                                        <span class="slot-info">🏫 Room: <%= cell.entry.room %></span>
-                                                                        <span class="slot-info">
-                                                                            <% if (cell.entry.type.toLowerCase().includes('lecture')) { %>
-                                                                                📚 <%= cell.entry.type %>
-                                                                            <% } else if (cell.entry.type.toLowerCase().includes('tutorial')) { %>
-                                                                                ✏️ <%= cell.entry.type %>
-                                                                            <% } else if (cell.entry.type.toLowerCase().includes('lab')) { %>
-                                                                                🔬 <%= cell.entry.type %>
-                                                                            <% } else { %>
-                                                                                <%= cell.entry.type %>
-                                                                            <% } %>
-                                                                        </span>
+                                                                    <td class="<%= className %> <%= isElective ? 'elective-cell' : '' %>" colspan="<%= cell.colspan %>">
+                                                                        <% if (isElective && electiveOptions.length > 0) { %>
+                                                                            <span class="course-name">🎓 Elective</span>
+                                                                            <span class="slot-info"><%= cell.entry['Shared With'] || cell.entry.sharedWith || cell.entry.electiveGroup || 'Cross-Branch Elective' %></span>
+                                                                            <span class="slot-info" style="font-size: 0.7em; opacity: 0.8;"><%= electiveOptions.length %> options available</span>
+                                                                            <div class="elective-dropdown-container">
+                                                                                <select class="elective-select" onchange="updateElectiveDisplay(this)">
+                                                                                    <option value="">📚 Select your elective...</option>
+                                                                                    <% electiveOptions.forEach((option, optIndex) => { 
+                                                                                        const optionBaseCourse = option.course.split(' - ')[0].split(' (')[0];
+                                                                                    %>
+                                                                                        <option value="<%= optIndex %>" 
+                                                                                                data-course="<%= optionBaseCourse %>"
+                                                                                                data-faculty="<%= option.faculty %>"
+                                                                                                data-room="<%= option.room %>">
+                                                                                            <%= optionBaseCourse %>
+                                                                                        </option>
+                                                                                    <% }); %>
+                                                                                </select>
+                                                                                <div class="elective-details" style="display: none;">
+                                                                                    <span class="slot-info elective-faculty"></span>
+                                                                                    <span class="slot-info elective-room"></span>
+                                                                                </div>
+                                                                            </div>
+                                                                        <% } else { %>
+                                                                            <span class="course-name"><%= cell.baseCourse %></span>
+                                                                            <span class="slot-info">👨‍🏫 <%= cell.entry.faculty %></span>
+                                                                            <span class="slot-info">🏫 Room: <%= cell.entry.room %></span>
+                                                                            <span class="slot-info">
+                                                                                <% if (cell.entry.type.toLowerCase().includes('lecture')) { %>
+                                                                                    📚 <%= cell.entry.type %>
+                                                                                <% } else if (cell.entry.type.toLowerCase().includes('tutorial')) { %>
+                                                                                    ✏️ <%= cell.entry.type %>
+                                                                                <% } else if (cell.entry.type.toLowerCase().includes('lab')) { %>
+                                                                                    🔬 <%= cell.entry.type %>
+                                                                                <% } else { %>
+                                                                                    <%= cell.entry.type %>
+                                                                                <% } %>
+                                                                            </span>
+                                                                        <% } %>
                                                                     </td>
                                                                 <% } else { %>
                                                                     <td colspan="<%= cell.colspan %>"></td>
@@ -908,6 +1028,28 @@
                 if (clickedElement) {
                     clickedElement.classList.add('active');
                 }
+            }
+        }
+
+        function updateElectiveDisplay(selectElement) {
+            const selectedOption = selectElement.options[selectElement.selectedIndex];
+            const detailsDiv = selectElement.closest('.elective-dropdown-container').querySelector('.elective-details');
+            const facultySpan = detailsDiv.querySelector('.elective-faculty');
+            const roomSpan = detailsDiv.querySelector('.elective-room');
+            
+            if (selectedOption.value === '') {
+                // No selection - hide details
+                detailsDiv.style.display = 'none';
+            } else {
+                // Show selected elective details
+                const course = selectedOption.dataset.course;
+                const faculty = selectedOption.dataset.faculty;
+                const room = selectedOption.dataset.room;
+                
+                facultySpan.textContent = '👨‍🏫 ' + faculty;
+                roomSpan.textContent = '🏫 Room: ' + room;
+                
+                detailsDiv.style.display = 'block';
             }
         }
     </script>
